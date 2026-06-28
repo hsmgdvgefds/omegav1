@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Settings — Omega Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <style>
+.page-advanced{background:var(--bg);background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,255,255,.03),transparent);min-height:100vh}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;transition:transform .2s,box-shadow .2s,border-color .2s}
+        .card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+        .card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3);border-color:var(--border-focus)}
+        .card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+        .card-title svg{color:var(--text-muted)}
+        .form-group{margin-bottom:14px}
+        .form-group label{display:block;font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:6px}
+        .form-control{width:100%;padding:8px 12px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:13px;transition:border-color .15s;outline:none}
+        .form-control:focus{border-color:rgba(255,255,255,.15)}
+        .form-control::placeholder{color:var(--text-dim)}
+        select.form-control{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238888a0'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+        .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        .checkbox-row{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 14px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px}
+        .checkbox-row input[type="checkbox"]{width:16px;height:16px;accent-color:var(--green)}
+        .checkbox-row label{font-size:13px;color:var(--text);cursor:pointer}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;text-decoration:none}
+        .btn-primary{background:rgba(255,255,255,.1);color:var(--text);border:1px solid rgba(255,255,255,.12)}
+        .btn-primary:hover{background:rgba(255,255,255,.18)}
+        .btn-lg{padding:10px 24px;font-size:14px}
+        .page-header h1{font-size:22px;font-weight:700;color:var(--text)}
+        .page-header-sub{font-size:13px;color:var(--text-dim);margin-top:4px}
+        .breadcrumbs{font-size:12px;color:var(--text-dim);margin-bottom:16px}
+        .breadcrumbs a{color:var(--text-muted);text-decoration:none;transition:color .15s}
+        .breadcrumbs a:hover{color:var(--text)}
+        .breadcrumbs .sep{margin:0 6px}
+        .breadcrumbs .current{color:var(--text)}
+        .alert{padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:16px;border:1px solid}
+        .alert-success{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.2);color:var(--green)}
+        .alert-error{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.2);color:var(--red)}
+        .text-dim{color:var(--text-dim)}
+        .fade-in{animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    </style>
+</head>
+<body class="page-advanced">
+    {% include 'icons.html' %}
+    {% from 'components.html' import sidebar, topbar, overlay %}
+
+    <div class="app-layout">
+        {{ sidebar('settings', settings, custom_icon) }}
+
+        <div class="main-content">
+            {{ topbar('Panel Settings', 'settings') }}
+
+            <div class="page" style="padding:24px;">
+                <div class="breadcrumbs">
+                    <a href="/dashboard">Dashboard</a>
+                    <span class="sep">></span>
+                    <a href="/admin">Admin</a>
+                    <span class="sep">></span>
+                    <span class="current">Settings</span>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="/settings" enctype="multipart/form-data">
+                    <div class="card fade-in" style="margin-bottom:20px;">
+                        <div class="card-title">
+                            <svg width="18" height="18"><use href="#icon-settings"/></svg>
+                            General Settings
+                        </div>
+                        <div style="margin-top:16px;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Site Name</label>
+                                    <input type="text" name="site_name" class="form-control" value="{{ settings['site_name'] }}">
+                                </div>
+                                <div class="form-group">
+                                    <label>Site Description</label>
+                                    <input type="text" name="site_description" class="form-control" value="{{ settings['site_description'] }}">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Footer Text</label>
+                                    <input type="text" name="footer_text" class="form-control" value="{{ settings['footer_text'] }}">
+                                </div>
+                                <div class="form-group">
+                                    <label>Timezone</label>
+                                    <select name="timezone" class="form-control">
+                                        <option value="UTC" {{ 'selected' if settings['timezone'] == 'UTC' }}>UTC</option>
+                                        <option value="US/Eastern" {{ 'selected' if settings['timezone'] == 'US/Eastern' }}>US/Eastern</option>
+                                        <option value="US/Pacific" {{ 'selected' if settings['timezone'] == 'US/Pacific' }}>US/Pacific</option>
+                                        <option value="Europe/London" {{ 'selected' if settings['timezone'] == 'Europe/London' }}>Europe/London</option>
+                                        <option value="Asia/Tokyo" {{ 'selected' if settings['timezone'] == 'Asia/Tokyo' }}>Asia/Tokyo</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="checkbox-row">
+                                <input type="checkbox" name="registration_enabled" id="registration_enabled" {{ 'checked' if settings['registration_enabled'] }}>
+                                <label for="registration_enabled">Enable user registration</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card fade-in" style="margin-bottom:20px;">
+                        <div class="card-title">
+                            <svg width="18" height="18"><use href="#icon-settings"/></svg>
+                            Branding
+                        </div>
+                        <div style="margin-top:16px;">
+                            <div class="form-group">
+                                <label>Site Icon (PNG or GIF only)</label>
+                                <div style="display:flex;gap:12px;align-items:flex-start;">
+                                    <div style="flex:1;">
+                                        <input type="file" name="icon_file" id="iconFile" accept=".png,.gif,image/png,image/gif" 
+                                               style="display:none;" onchange="previewIcon(this)">
+                                        <button type="button" class="btn btn-ghost" onclick="document.getElementById('iconFile').click()" 
+                                                style="width:100%;padding:20px;border:2px dashed var(--border);border-radius:10px;background:var(--bg-input);cursor:pointer;">
+                                            <svg width="20" height="20" style="margin-bottom:8px;color:var(--text-dim);"><use href="#icon-plus"/></svg>
+                                            <div style="font-size:13px;color:var(--text-muted);">Click to upload icon</div>
+                                            <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">PNG or GIF, max 2MB</div>
+                                        </button>
+                                    </div>
+                                    <div id="iconPreview" style="width:64px;height:64px;border-radius:12px;background:var(--bg-input);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+                                        {% if settings['icon_path'] %}
+                                        <img src="{{ settings['icon_path'] }}" alt="Current icon" style="width:100%;height:100%;object-fit:contain;">
+                                        {% else %}
+                                        <svg width="24" height="24" style="color:var(--text-dim);"><use href="#icon-settings"/></svg>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if settings['icon_path'] %}
+                                <div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
+                                    <span style="font-size:11px;color:var(--text-dim);">Current: {{ settings['icon_path'].split('/')[-1] }}</span>
+                                    <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--red);cursor:pointer;">
+                                        <input type="checkbox" name="remove_icon" value="1" style="accent-color:var(--red);">
+                                        Remove icon
+                                    </label>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card fade-in" style="margin-bottom:20px;">
+                        <div class="card-title">
+                            <svg width="18" height="18"><use href="#icon-cpu"/></svg>
+                            Resource Limits
+                        </div>
+                        <div style="margin-top:16px;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>CPU Threshold (%)</label>
+                                    <input type="number" name="cpu_threshold" class="form-control" value="{{ settings['cpu_threshold'] }}">
+                                    <p class="text-dim" style="font-size:11px;margin-top:4px;">VPS will be suspended above this CPU usage</p>
+                                </div>
+                                <div class="form-group">
+                                    <label>RAM Threshold (%)</label>
+                                    <input type="number" name="ram_threshold" class="form-control" value="{{ settings['ram_threshold'] }}">
+                                    <p class="text-dim" style="font-size:11px;margin-top:4px;">VPS will be suspended above this RAM usage</p>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Max VPS Per User</label>
+                                <input type="number" name="max_vps_per_user" class="form-control" value="{{ settings['max_vps_per_user'] }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Max Ports Per User</label>
+                                <input type="number" name="max_ports_per_user" class="form-control" value="{{ settings['max_ports_per_user'] }}">
+                                <p class="text-dim" style="font-size:11px;margin-top:4px;">Port forwarding quota per user</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card fade-in" style="margin-bottom:20px;">
+                        <div class="card-title">
+                            <svg width="18" height="18"><use href="#icon-key"/></svg>
+                            Port Forwarding
+                        </div>
+                        <div style="margin-top:16px;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Forwarding Method</label>
+                                    <select name="port_forwarding_method" class="form-control">
+                                        <option value="serveo" {% if settings['port_forwarding_method'] == 'serveo' %}selected{% endif %}>Serveo (Tunnel)</option>
+                                        <option value="ipv4" {% if settings['port_forwarding_method'] == 'ipv4' %}selected{% endif %}>IPv4 (Direct)</option>
+                                    </select>
+                                    <p class="text-dim" style="font-size:11px;margin-top:4px;">Serveo uses tunnels, IPv4 exposes ports directly on your server IP</p>
+                                </div>
+                                <div class="form-group">
+                                    <label>Public IPv4 Address</label>
+                                    <input type="text" name="public_ipv4" class="form-control" value="{{ settings['public_ipv4'] if 'public_ipv4' in settings.keys() else '' }}" placeholder="e.g. 1.2.3.4">
+                                    <p class="text-dim" style="font-size:11px;margin-top:4px;">Required when using IPv4 method. Your server's public IP.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card fade-in" style="margin-bottom:20px;">
+                        <div class="card-title">
+                            <svg width="18" height="18"><use href="#icon-clock"/></svg>
+                            VPS Expiration
+                        </div>
+                        <div style="margin-top:16px;">
+                            <div class="form-group">
+                                <label>Default VPS Lifetime (days)</label>
+                                <input type="number" name="default_vps_days" class="form-control" value="{{ settings['default_vps_days'] if 'default_vps_days' in settings.keys() else 0 }}" min="0">
+                                <p class="text-dim" style="font-size:11px;margin-top:4px;">0 = no expiration (VPS runs forever). When set, new VPS will expire after N days. Expired VPS is stopped for 24h then deleted.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card fade-in" style="margin-bottom:20px;">
+                        <div class="card-title">
+                            <svg width="18" height="18"><use href="#icon-shield"/></svg>
+                            Rate Limiting
+                        </div>
+                        <div style="margin-top:16px;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Auth Endpoints (per minute)</label>
+                                    <input type="number" name="rate_limit_auth" class="form-control" value="{{ settings['rate_limit_auth'] if 'rate_limit_auth' in settings.keys() else 10 }}">
+                                    <p class="text-dim" style="font-size:11px;margin-top:4px;">Login, register, password changes</p>
+                                </div>
+                                <div class="form-group">
+                                    <label>API Endpoints (per minute)</label>
+                                    <input type="number" name="rate_limit_api" class="form-control" value="{{ settings['rate_limit_api'] if 'rate_limit_api' in settings.keys() else 60 }}">
+                                    <p class="text-dim" style="font-size:11px;margin-top:4px;">Status checks, stats, system info</p>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Heavy Operations (per minute)</label>
+                                <input type="number" name="rate_limit_heavy" class="form-control" value="{{ settings['rate_limit_heavy'] if 'rate_limit_heavy' in settings.keys() else 5 }}">
+                                <p class="text-dim" style="font-size:11px;margin-top:4px;">Create, delete, restart VPS instances</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <svg width="14" height="14"><use href="#icon-check-circle"/></svg>
+                            Save Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{ overlay() }}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function previewIcon(input) {
+            const preview = document.getElementById('iconPreview');
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (!['png', 'gif'].includes(ext)) {
+                    alert('Only PNG and GIF files are allowed');
+                    input.value = '';
+                    return;
+                }
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('File size must be under 2MB');
+                    input.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = '<img src="' + e.target.result + '" style="width:100%;height:100%;object-fit:contain;">';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+    </script>
+</body>
+</html>

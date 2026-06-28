@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expiring VPS — Omega Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <style>
+        .page-advanced{background:var(--bg);min-height:100vh}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative}
+        .card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+        .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+        table{width:100%;border-collapse:collapse}
+        thead{background:var(--bg-input)}
+        th{padding:10px 14px;font-size:12px;font-weight:600;color:var(--text-muted);text-align:left;border-bottom:1px solid var(--border)}
+        td{padding:10px 14px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border)}
+        tr:last-child td{border-bottom:none}
+        .status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500}
+        .status-running{background:rgba(52,211,153,.12);color:var(--green)}
+        .status-stopped{background:rgba(248,113,113,.12);color:var(--red)}
+        .status-expired{background:rgba(251,191,36,.12);color:var(--yellow)}
+        .status-creating{background:rgba(96,165,250,.12);color:#60a5fa}
+        .empty-state{text-align:center;padding:40px 20px;color:var(--text-dim)}
+        .empty-icon{width:64px;height:64px;border-radius:12px;background:var(--bg-input);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:var(--text-muted)}
+        .breadcrumbs{font-size:12px;color:var(--text-dim);margin-bottom:16px}
+        .breadcrumbs a{color:var(--text-muted);text-decoration:none}
+        .breadcrumbs .sep{margin:0 6px}
+        .breadcrumbs .current{color:var(--text)}
+        .page-header h1{font-size:22px;font-weight:700;color:var(--text)}
+        .page-header-sub{font-size:13px;color:var(--text-dim);margin-top:4px}
+        .alert{padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:16px;border:1px solid}
+        .alert-success{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.2);color:var(--green)}
+        .alert-error{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.2);color:var(--red)}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+        .btn-red{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+        .btn-red:hover{background:rgba(248,113,113,.25)}
+        .btn-ghost{background:rgba(255,255,255,.04);color:var(--text-muted);border:1px solid var(--border)}
+        .btn-ghost:hover{background:rgba(255,255,255,.08);color:var(--text)}
+        .btn-sm{padding:6px 10px;font-size:12px}
+        .text-dim{color:var(--text-dim)}
+        .fade-in{animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        .vps-os,.vps-specs,.vps-expires{display:table-cell}
+        @media(max-width:768px){
+            .card{padding:10px}
+            .card-title{font-size:12px;margin-bottom:8px}
+            .page-header h1{font-size:15px}
+            .page-header-sub{font-size:10px}
+            table{font-size:11px}
+            th{padding:5px 6px;font-size:9px}
+            td{padding:5px 6px}
+            .status{padding:2px 6px;font-size:9px}
+            .vps-os,.vps-specs,.vps-expires{display:none}
+            .vps-user{font-size:10px}
+            .vps-name{font-size:10px;font-weight:500}
+            .vps-days{font-size:9px}
+            .vps-detail-mobile{display:block;font-size:9px;color:var(--text-dim);margin-top:1px}
+            .btn-sm{padding:3px 6px;font-size:9px}
+        }
+    </style>
+</head>
+<body class="page-advanced">
+    {% include 'icons.html' %}
+    {% from 'components.html' import sidebar, topbar, overlay %}
+
+    <div class="app-layout">
+        {{ sidebar('expiring', settings, custom_icon) }}
+
+        <div class="main-content">
+            {{ topbar('Expiring VPS', 'expiring') }}
+
+            <div class="page" style="padding:24px;">
+                <div class="breadcrumbs">
+                    <a href="/dashboard">Dashboard</a>
+                    <span class="sep">></span>
+                    <a href="/admin">Admin</a>
+                    <span class="sep">></span>
+                    <span class="current">Expiring VPS</span>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <div class="page-header fade-in">
+                    <div>
+                        <h1>Expiring VPS</h1>
+                        <p class="page-header-sub">VPS instances sorted by expiration date (soonest first).</p>
+                    </div>
+                </div>
+
+                <div class="card fade-in">
+                    <div class="card-title">
+                        <svg width="18" height="18"><use href="#icon-clock"/></svg>
+                        Expiring / Expired Instances
+                    </div>
+                    {% if vps_list %}
+                    <div class="table-wrap" style="margin-top: 12px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Name</th>
+                                    <th class="vps-os">OS</th>
+                                    <th class="vps-specs">Specs</th>
+                                    <th class="vps-expires">Expires</th>
+                                    <th>Days Left</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vps in vps_list %}
+                                <tr>
+                                    <td class="vps-user">{{ vps['username'] }}</td>
+                                    <td>
+                                        <span class="vps-name">{{ vps['container_name'] }}</span>
+                                        <span class="vps-detail-mobile">{{ vps['os_type'] }} · {{ vps['ram'] }}/{{ vps['cpu'] }}</span>
+                                        <span class="vps-detail-mobile">Exp: {{ vps['expires_at'][:16] if vps['expires_at'] else '—' }}</span>
+                                    </td>
+                                    <td class="vps-os">{{ vps['os_type'] }}</td>
+                                    <td class="vps-specs">{{ vps['ram'] }} / {{ vps['cpu'] }}</td>
+                                    <td class="vps-expires text-dim">{{ vps['expires_at'][:16] if vps['expires_at'] else '—' }}</td>
+                                    <td>
+                                        {% if vps['days_left'] is not none %}
+                                            {% if vps['days_left'] <= 0 %}
+                                                <span class="vps-days" style="color:var(--red);font-weight:600;">Expired</span>
+                                            {% elif vps['days_left'] <= 1 %}
+                                                <span class="vps-days" style="color:var(--red);font-weight:600;">{{ vps['days_left'] }}d</span>
+                                            {% elif vps['days_left'] <= 7 %}
+                                                <span class="vps-days" style="color:var(--yellow);font-weight:600;">{{ vps['days_left'] }}d</span>
+                                            {% else %}
+                                                <span class="vps-days" style="color:var(--green);">{{ vps['days_left'] }}d</span>
+                                            {% endif %}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="status status-{{ vps['status'] }}">{{ vps['status'] }}</span></td>
+                                    <td style="text-align: right;">
+                                        <a href="/admin/vps/{{ vps['id'] }}" class="btn btn-ghost btn-sm" style="text-decoration:none;">Details</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <svg width="28" height="28"><use href="#icon-clock"/></svg>
+                        </div>
+                        <h3>No Expiring VPS</h3>
+                        <p>No VPS with expiration dates set.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ overlay() }}
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ vps['container_name'] }} — Omega Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <style>
+.page-advanced {
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(255,255,255,0.03), transparent);
+            min-height: 100vh;
+        }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            transition: transform .2s, box-shadow .2s, border-color .2s;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            border-radius: 12px 12px 0 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border-color: var(--border-focus);
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            transition: transform .2s, box-shadow .2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title svg { color: var(--text-muted); }
+        .info-list { display: flex; flex-direction: column; gap: 12px; }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .info-item:last-child { border-bottom: none; }
+        .info-label { font-size: 12px; color: var(--text-dim); }
+        .info-value { font-size: 13px; color: var(--text); font-weight: 500; }
+        .vps-specs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .vps-spec {
+            text-align: center;
+            padding: 12px;
+            background: var(--bg-input);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            transition: border-color .2s;
+        }
+        .vps-spec:hover { border-color: rgba(255,255,255,0.1); }
+        .vps-spec-label { font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px; }
+        .vps-spec-value { font-size: 16px; font-weight: 700; color: var(--text); }
+        .resource-bars { display: flex; flex-direction: column; gap: 14px; }
+        .resource-bar-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .resource-bar-track {
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .resource-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width .6s ease;
+        }
+        .resource-bar-fill.blue { background: linear-gradient(90deg, #60a5fa, #3b82f6); }
+        .resource-bar-fill.green { background: linear-gradient(90deg, #34d399, #10b981); }
+        .resource-bar-fill.yellow { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+        .resource-bar-fill.red { background: linear-gradient(90deg, #f87171, #ef4444); }
+        .ssh-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: var(--text);
+            overflow-x: auto;
+            white-space: nowrap;
+            font-family: monospace;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all .15s;
+            text-decoration: none;
+        }
+        .btn-green { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+        .btn-green:hover { background: rgba(52,211,153,0.25); }
+        .btn-yellow { background: rgba(251,191,36,0.15); color: var(--yellow); border: 1px solid rgba(251,191,36,0.2); }
+        .btn-yellow:hover { background: rgba(251,191,36,0.25); }
+        .btn-red { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+        .btn-red:hover { background: rgba(248,113,113,0.25); }
+        .btn-ghost { background: rgba(255,255,255,0.04); color: var(--text-muted); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+        .btn-sm { padding: 6px 10px; font-size: 12px; }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .status-running { background: rgba(52,211,153,0.12); color: var(--green); }
+        .status-stopped { background: rgba(248,113,113,0.12); color: var(--red); }
+        .status-creating { background: rgba(251,191,36,0.12); color: var(--yellow); }
+        .page-header h1 { font-size: 22px; font-weight: 700; color: var(--text); }
+        .page-header-sub { font-size: 13px; color: var(--text-dim); margin-top: 4px; }
+        .breadcrumbs { font-size: 12px; color: var(--text-dim); margin-bottom: 16px; }
+        .breadcrumbs a { color: var(--text-muted); text-decoration: none; transition: color .15s; }
+        .breadcrumbs a:hover { color: var(--text); }
+        .breadcrumbs .sep { margin: 0 6px; }
+        .breadcrumbs .current { color: var(--text); }
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            border: 1px solid;
+        }
+        .alert-success { background: rgba(52,211,153,0.08); border-color: rgba(52,211,153,0.2); color: var(--green); }
+        .alert-error { background: rgba(248,113,113,0.08); border-color: rgba(248,113,113,0.2); color: var(--red); }
+        .alert-info { background: rgba(255,255,255,0.04); border-color: var(--border); color: var(--text-muted); }
+        .text-dim { color: var(--text-dim); }
+        .fade-in { animation: fadeIn .4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) {
+            .info-item { flex-direction: column; align-items: flex-start; gap: 4px; }
+        }
+        @media (max-width: 480px) {
+            .vps-specs { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="page-advanced">
+    {% include 'icons.html' %}
+    {% from 'components.html' import sidebar, topbar, overlay %}
+
+    <div class="app-layout">
+        {{ sidebar('myvps', settings, custom_icon) }}
+
+        <div class="main-content">
+            {{ topbar(vps['container_name'], 'myvps') }}
+
+            <div class="page" style="padding: 24px;">
+                <div class="breadcrumbs">
+                    <a href="/dashboard">Dashboard</a>
+                    <span class="sep">></span>
+                    <a href="/dashboard">My VPS</a>
+                    <span class="sep">></span>
+                    <span class="current">{{ vps['container_name'] }}</span>
+                </div>
+
+                <div class="page-header fade-in">
+                    <div>
+                        <h1>{{ vps['container_name'] }}</h1>
+                        <p class="page-header-sub">
+                            <span id="status-badge" class="status status-{{ container_status }}">
+                                <span class="status-dot"></span>
+                                {{ container_status }}
+                            </span>
+                            {% if shared_by %}
+                            <span style="background:var(--accent);color:#000;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;">Shared by {{ shared_by }}</span>
+                            {% endif %}
+                            {% if not is_owner %}
+                            <span style="background:var(--accent);color:#000;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;">Shared with you</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <div class="detail-grid">
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <div class="card fade-in">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-server"/></svg>
+                                Instance Info
+                            </div>
+                            <div class="info-list">
+                                <div class="info-item">
+                                    <span class="info-label">Container ID</span>
+                                    <span class="info-value">{{ vps['container_id'][:12] if vps['container_id'] else '—' }}</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Container name</span>
+                                    <span class="info-value">{{ vps['container_name'] }}</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Operating system</span>
+                                    <span class="info-value">{{ vps['os_type'] }}</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Created</span>
+                                    <span class="info-value">{{ vps['created_at'] }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card fade-in">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-cpu"/></svg>
+                                Specs
+                            </div>
+                            <div class="vps-specs">
+                                <div class="vps-spec">
+                                    <span class="vps-spec-label">RAM</span>
+                                    <span class="vps-spec-value">{{ vps['ram'] }}</span>
+                                </div>
+                                <div class="vps-spec">
+                                    <span class="vps-spec-label">CPU</span>
+                                    <span class="vps-spec-value">{{ vps['cpu'] }}</span>
+                                </div>
+                                <div class="vps-spec">
+                                    <span class="vps-spec-label">Disk</span>
+                                    <span class="vps-spec-value">{{ vps['disk'] }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if container_status == 'running' %}
+                        <div class="card fade-in">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-activity"/></svg>
+                                Live Container Stats
+                            </div>
+                            <div class="resource-bars" id="liveStats">
+                                <div class="resource-bar-item">
+                                    <div class="resource-bar-header">
+                                        <span>CPU Usage</span>
+                                        <span id="live-cpu">Loading...</span>
+                                    </div>
+                                    <div class="resource-bar-track">
+                                        <div class="resource-bar-fill blue" id="live-cpu-bar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="resource-bar-item">
+                                    <div class="resource-bar-header">
+                                        <span>Memory Usage</span>
+                                        <span id="live-ram">Loading...</span>
+                                    </div>
+                                    <div class="resource-bar-track">
+                                        <div class="resource-bar-fill green" id="live-ram-bar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="resource-bar-item">
+                                    <div class="resource-bar-header">
+                                        <span>Network I/O</span>
+                                        <span id="live-net">Loading...</span>
+                                    </div>
+                                </div>
+                                <div class="resource-bar-item">
+                                    <div class="resource-bar-header">
+                                        <span>Processes</span>
+                                        <span id="live-pids">Loading...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="card fade-in">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-key"/></svg>
+                                SSHx Access
+                            </div>
+                            {% if vps['ssh_command'] %}
+                            <p class="text-dim" style="font-size: 12px; margin-bottom: 10px;">Open this link to connect:</p>
+                            <div class="ssh-box">
+                                <code>{{ vps['ssh_command'] }}</code>
+                            </div>
+                            <button class="btn btn-ghost btn-sm" onclick="copyToClipboard('{{ vps['ssh_command'] }}')" style="width: 100%;">
+                                <svg width="14" height="14"><use href="#icon-copy"/></svg>
+                                Copy URL
+                            </button>
+                            {% else %}
+                            <p class="text-dim" style="font-size: 13px;">Start the instance to get SSH credentials.</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="card fade-in">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-shield"/></svg>
+                                Credentials
+                            </div>
+                            <div class="info-list">
+                                <div class="info-item">
+                                    <span class="info-label">User</span>
+                                    <span class="info-value">root</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Password</span>
+                                    <span class="info-value">root</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">SSH port</span>
+                                    <span class="info-value">22</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="card fade-in">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-settings"/></svg>
+                                Actions
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                {% if container_status == 'running' %}
+                                <form method="POST" action="/vps/{{ vps['id'] }}/stop">
+                                    <button type="submit" class="btn btn-yellow" style="width: 100%;">
+                                        <svg width="14" height="14"><use href="#icon-stop"/></svg>
+                                        Stop instance
+                                    </button>
+                                </form>
+                                <form method="POST" action="/vps/{{ vps['id'] }}/restart">
+                                    <button type="submit" class="btn btn-ghost" style="width: 100%;">
+                                        <svg width="14" height="14"><use href="#icon-restart"/></svg>
+                                        Restart instance
+                                    </button>
+                                </form>
+                                {% elif container_status == 'exited' or container_status == 'created' or container_status == 'not_found' %}
+                                <form method="POST" action="/vps/{{ vps['id'] }}/start">
+                                    <button type="submit" class="btn btn-green" style="width: 100%;">
+                                        <svg width="14" height="14"><use href="#icon-play"/></svg>
+                                        Start instance
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                <form method="POST" action="/vps/{{ vps['id'] }}/regen-ssh">
+                                    <button type="submit" class="btn btn-ghost btn-sm" style="width: 100%;">
+                                        <svg width="12" height="12"><use href="#icon-key"/></svg>
+                                        Regenerate SSH
+                                    </button>
+                                </form>
+
+                                <a href="/vps/{{ vps['id'] }}/files" class="btn btn-ghost btn-sm" style="width:100%;text-align:center;">
+                                    <svg width="12" height="12"><use href="#icon-server"/></svg>
+                                    File Manager
+                                </a>
+                                <a href="/vps/{{ vps['id'] }}/processes" class="btn btn-ghost btn-sm" style="width:100%;text-align:center;">
+                                    <svg width="12" height="12"><use href="#icon-cpu"/></svg>
+                                    Process Manager
+                                </a>
+                            </div>
+                        </div>
+
+                        {% if is_owner %}
+                        <div class="card fade-in" style="margin-top: 12px;">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-restart"/></svg>
+                                Reinstall OS
+                            </div>
+                            <p style="font-size: 11px; color: var(--red); margin-bottom: 10px;">⚠ This will erase all data on this VPS.</p>
+                            <form method="POST" action="/vps/{{ vps['id'] }}/reinstall">
+                                <div style="margin-bottom: 10px;">
+                                    <select name="os_type" style="width: 100%; padding: 8px 10px; font-size: 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; color: var(--text);">
+                                        <option value="ubuntu-22.04" {{ 'selected' if vps['os_type'] == 'ubuntu-22.04' }}>Ubuntu 22.04</option>
+                                        <option value="ubuntu-26.04" {{ 'selected' if vps['os_type'] == 'ubuntu-26.04' }}>Ubuntu 26.04 (Resolute Raccoon)</option>
+                                        <option value="debian-12" {{ 'selected' if vps['os_type'] == 'debian-12' }}>Debian 12</option>
+                                        <option value="debian-13" {{ 'selected' if vps['os_type'] == 'debian-13' }}>Debian 13</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-red" style="width: 100%;" onclick="return confirm('Reinstall this VPS? All data will be lost.')">
+                                    <svg width="14" height="14"><use href="#icon-restart"/></svg>
+                                    Reinstall OS
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+
+                        {% if is_owner %}
+                        <div class="card fade-in" style="margin-top: 12px;">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-users"/></svg>
+                                Transfer VPS
+                            </div>
+                            <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Transfer this VPS to another user. You will lose access.</p>
+                            <form method="POST" action="/vps/{{ vps['id'] }}/transfer">
+                                <div style="display:flex;gap:6px;">
+                                    <input type="text" name="target_username" class="form-control" placeholder="Username" required style="flex:1;padding:6px 8px;font-size:12px;">
+                                    <button type="submit" class="btn btn-ghost btn-sm" onclick="return confirm('Transfer this VPS? You will lose access.')">Transfer</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card fade-in" style="margin-top: 12px;">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-users"/></svg>
+                                Share VPS
+                            </div>
+                            <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Share this VPS with another user. Both can access it.</p>
+                            <form method="POST" action="/vps/{{ vps['id'] }}/share">
+                                <div style="display:flex;gap:6px;">
+                                    <input type="text" name="target_username" class="form-control" placeholder="Username" required style="flex:1;padding:6px 8px;font-size:12px;">
+                                    <button type="submit" class="btn btn-ghost btn-sm">Share</button>
+                                </div>
+                            </form>
+                            {% if shares %}
+                            <div style="margin-top:10px;">
+                                <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">Shared with:</div>
+                                {% for s in shares %}
+                                <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);">
+                                    <span style="font-size:12px;">{{ s['username'] }}</span>
+                                    <form method="POST" action="/vps/{{ vps['id'] }}/unshare/{{ s['id'] }}">
+                                        <button type="submit" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:10px;" onclick="return confirm('Remove share?')">Remove</button>
+                                    </form>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        {% if vps['max_backups'] and vps['max_backups'] > 0 %}
+                        <div class="card fade-in" style="margin-top: 12px;">
+                            <div class="card-title">
+                                <svg width="18" height="18"><use href="#icon-key"/></svg>
+                                Backups
+                                <span style="margin-left:auto;font-size:11px;color:var(--text-dim);">{{ backups|length }}/{{ vps['max_backups'] }}</span>
+                            </div>
+                            <form method="POST" action="/vps/{{ vps['id'] }}/backup" style="margin-bottom:10px;">
+                                <div style="display:flex;gap:6px;">
+                                    <input type="text" name="name" class="form-control" placeholder="Backup name" style="flex:1;padding:6px 8px;font-size:12px;">
+                                    <button type="submit" class="btn btn-ghost btn-sm">Create</button>
+                                </div>
+                            </form>
+                            <form method="POST" action="/vps/{{ vps['id'] }}/backup/upload" enctype="multipart/form-data" style="margin-bottom:10px;">
+                                <div style="display:flex;gap:6px;align-items:center;">
+                                    <input type="text" name="name" class="form-control" placeholder="Name (optional)" style="width:120px;padding:6px 8px;font-size:12px;">
+                                    <label style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;font-size:11px;color:var(--text-dim);cursor:pointer;transition:all .15s;white-space:nowrap;">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        Choose file
+                                        <input type="file" name="backup_file" accept=".tar" required style="display:none;" onchange="this.previousElementSibling.parentElement.querySelector('.file-name').textContent=this.files[0]?this.files[0].name:'No file'">
+                                    </label>
+                                    <span class="file-name" style="font-size:11px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;max-width:100px;">No file</span>
+                                    <button type="submit" class="btn btn-ghost btn-sm" style="white-space:nowrap;">Upload & Restore</button>
+                                </div>
+                            </form>
+                            {% if backups %}
+                            <div style="display:flex;flex-direction:column;gap:6px;">
+                                {% for b in backups %}
+                                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg-input);border-radius:8px;font-size:12px;">
+                                    <div>
+                                        <div style="font-weight:500;">{{ b['name'] }}</div>
+                                        <div style="color:var(--text-dim);font-size:11px;">{{ b['size_mb'] }}MB — {{ b['created_at'][:16] }}</div>
+                                    </div>
+                                    <div style="display:flex;gap:4px;">
+                                        <a href="/vps/{{ vps['id'] }}/backup/{{ b['id'] }}/download" class="btn btn-ghost btn-sm" title="Download" style="text-decoration:none;">Download</a>
+                                        <form method="POST" action="/vps/{{ vps['id'] }}/backup/{{ b['id'] }}/restore" style="display:inline;">
+                                            <button type="submit" class="btn btn-ghost btn-sm" onclick="return confirm('Restore this backup? Current data will be replaced.')" title="Restore">Restore</button>
+                                        </form>
+                                        <form method="POST" action="/vps/{{ vps['id'] }}/backup/{{ b['id'] }}/delete" style="display:inline;">
+                                            <button type="submit" class="btn btn-red btn-sm" onclick="return confirm('Delete this backup?')" title="Delete">
+                                                <svg width="12" height="12"><use href="#icon-trash"/></svg>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <p style="font-size:12px;color:var(--text-dim);text-align:center;padding:10px;">No backups yet</p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        {% if vps['expires_at'] %}
+                        <div class="card fade-in" style="margin-top: 12px;">
+                            <div class="card-title" style="color:var(--red);">
+                                <svg width="18" height="18"><use href="#icon-clock"/></svg>
+                                Expiration Warning
+                            </div>
+                            <p style="font-size:12px;color:var(--text);">This VPS expires on: <strong>{{ vps['expires_at'] }}</strong></p>
+                            <p style="font-size:11px;color:var(--text-dim);margin-top:4px;">After expiration, the VPS will be stopped for 24 hours, then deleted.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ overlay() }}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function refreshStatus() {
+            fetch('/api/vps/{{ vps["id"] }}/status')
+                .then(r => r.json())
+                .then(data => {
+                    const badge = document.getElementById('status-badge');
+                    const s = data.status === 'running' ? 'running' : 'stopped';
+                    badge.className = `status status-${s}`;
+                    badge.innerHTML = `<span class="status-dot"></span>${data.status}`;
+                });
+        }
+
+        function loadContainerStats() {
+            fetch('/api/vps/{{ vps["id"] }}/stats')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error) return;
+                    
+                    const cpuEl = document.getElementById('live-cpu');
+                    const cpuBar = document.getElementById('live-cpu-bar');
+                    const ramEl = document.getElementById('live-ram');
+                    const ramBar = document.getElementById('live-ram-bar');
+                    const netEl = document.getElementById('live-net');
+                    const pidsEl = document.getElementById('live-pids');
+
+                    if (cpuEl) cpuEl.textContent = data.cpu_percent + '%';
+                    if (cpuBar) cpuBar.style.width = Math.min(data.cpu_percent, 100) + '%';
+                    if (ramEl) ramEl.textContent = data.memory_used + ' / ' + data.memory_total + ' MB (' + data.memory_percent + '%)';
+                    if (ramBar) ramBar.style.width = Math.min(data.memory_percent, 100) + '%';
+                    if (netEl) netEl.textContent = '↓' + formatBytes(data.net_rx) + ' ↑' + formatBytes(data.net_tx);
+                    if (pidsEl) pidsEl.textContent = data.pids + ' processes';
+                })
+                .catch(() => {});
+        }
+
+        refreshStatus();
+        loadContainerStats();
+        setInterval(refreshStatus, 5000);
+        setInterval(loadContainerStats, 5000);
+    </script>
+</body>
+</html>

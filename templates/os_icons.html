@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OS Icons — Omega Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+</head>
+<body>
+    {% include 'icons.html' %}
+    {% from 'components.html' import sidebar, topbar, overlay %}
+
+    <div class="app-layout">
+        {{ sidebar('osicons', settings, custom_icon) }}
+
+        <div class="main-content">
+            {{ topbar('OS Icons', 'osicons') }}
+
+            <div class="page">
+                <div class="breadcrumbs">
+                    <a href="/dashboard">Dashboard</a>
+                    <span class="sep">></span>
+                    <span class="current">OS Icons</span>
+                </div>
+
+                <div class="page-header fade-in">
+                    <div>
+                        <h1>Operating System Icons</h1>
+                        <p class="page-header-sub">Available operating systems for VPS deployment.</p>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
+                    <div class="card fade-in" style="text-align: center; padding: 24px;">
+                        <img src="/static/img/os/ubuntu.png" alt="Ubuntu 22.04" style="width: 64px; height: 64px; margin: 0 auto 16px; display: block; object-fit: contain;">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 4px;">Ubuntu 22.04 (Jammy Jellyfish)</h3>
+                        <p class="text-dim" style="font-size: 13px;">LTS Jammy Jellyfish</p>
+                        <span class="status status-running" style="margin-top: 12px; display: inline-block;">Available</span>
+                    </div>
+
+                    <div class="card fade-in" style="text-align: center; padding: 24px;">
+                        <img src="/static/img/os/ubuntu.png" alt="Ubuntu 26.04" style="width: 64px; height: 64px; margin: 0 auto 16px; display: block; object-fit: contain;">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 4px;">Ubuntu 26.04 (Resolute Raccoon)</h3>
+                        <p class="text-dim" style="font-size: 13px;">Resolute Raccoon</p>
+                        <span class="status status-running" style="margin-top: 12px; display: inline-block;">Available</span>
+                    </div>
+
+                    <div class="card fade-in" style="text-align: center; padding: 24px;">
+                        <img src="/static/img/os/debian.png" alt="Debian 12" style="width: 64px; height: 64px; margin: 0 auto 16px; display: block; object-fit: contain;">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 4px;">Debian 12</h3>
+                        <p class="text-dim" style="font-size: 13px;">Bookworm</p>
+                        <span class="status status-running" style="margin-top: 12px; display: inline-block;">Available</span>
+                    </div>
+
+                    <div class="card fade-in" style="text-align: center; padding: 24px;">
+                        <img src="/static/img/os/debian.png" alt="Debian 13" style="width: 64px; height: 64px; margin: 0 auto 16px; display: block; object-fit: contain;">
+                        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 4px;">Debian 13</h3>
+                        <p class="text-dim" style="font-size: 13px;">Trixie</p>
+                        <span class="status status-running" style="margin-top: 12px; display: inline-block;">Available</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ overlay() }}
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

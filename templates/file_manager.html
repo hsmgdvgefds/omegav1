@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Manager — {{ vps['container_name'] }}</title>
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .file-path { display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:12px;font-size:12px; }
+        .file-path a { color:var(--accent);text-decoration:none; }
+        .file-path span { color:var(--text-dim); }
+        .file-icon { width:16px;height:16px;margin-right:6px; }
+        .file-row { display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s; }
+        .file-row:hover { background:var(--bg-secondary); }
+        .file-row:last-child { border-bottom:none; }
+        .file-actions { margin-left:auto;display:flex;gap:4px; }
+        .file-size { font-size:11px;color:var(--text-dim);min-width:60px;text-align:right; }
+        .file-perms { font-size:11px;color:var(--text-dim);font-family:monospace;margin-left:12px; }
+        @media(max-width:640px){
+            .file-perms { display:none; }
+            .file-size { display:none; }
+            .file-actions { gap:2px; }
+        }
+    </style>
+</head>
+<body>
+    {% include 'icons.html' %}
+    <div class="layout">
+        {% from 'components.html' import sidebar, topbar, overlay with context %}
+        {{ sidebar('myvps', settings, custom_icon) }}
+        <main class="main-content">
+            {{ topbar(vps['container_name'] ~ ' — File Manager', 'myvps') }}
+            <div class="content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <div class="page-header fade-in">
+                    <div>
+                        <div class="file-path">
+                            {% set parts = current_path.strip('/').split('/') %}
+                            <a href="/vps/{{ vps['id'] }}/files?path=/">/</a>
+                            {% set ns = namespace(full='') %}
+                            {% for p in parts %}
+                                {% if p %}
+                                {% set ns.full = ns.full ~ '/' ~ p %}
+                                <span>/</span><a href="/vps/{{ vps['id'] }}/files?path={{ ns.full }}">{{ p }}</a>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <a href="/vps/{{ vps['id'] }}" class="btn btn-ghost btn-sm">Back</a>
+                    </div>
+                </div>
+
+                <div class="card fade-in">
+                    <div style="padding:12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                        <span style="font-size:13px;font-weight:600;">{{ current_path }}</span>
+                        <div style="display:flex;gap:6px;">
+                            <button onclick="uploadFile()" class="btn btn-ghost btn-sm">Upload</button>
+                            <button onclick="newFile()" class="btn btn-ghost btn-sm">New File</button>
+                            <button onclick="newFolder()" class="btn btn-ghost btn-sm">New Folder</button>
+                        </div>
+                    </div>
+
+                    {% if current_path != '/' %}
+                    <a href="/vps/{{ vps['id'] }}/files?path={{ '/'.join(current_path.strip('/').split('/')[:-1]) or '/' }}" class="file-row" style="text-decoration:none;color:var(--text);">
+                        <svg width="16" height="16" style="margin-right:6px;"><use href="#icon-server"/></svg>
+                        <span style="font-size:13px;">.. (Back)</span>
+                    </a>
+                    {% endif %}
+
+                    {% for f in files %}
+                    {% if f['is_dir'] %}
+                    <a href="/vps/{{ vps['id'] }}/files?path={{ current_path.rstrip('/') }}/{{ f['name'] }}" class="file-row" style="text-decoration:none;color:var(--text);">
+                        <svg width="16" height="16" style="margin-right:6px;color:var(--accent);"><use href="#icon-server"/></svg>
+                        <span style="font-size:13px;">{{ f['name'] }}</span>
+                        <span class="file-perms">{{ f.get('permissions', '') }}</span>
+                        <span class="file-size">{{ f.get('size', '') }}</span>
+                        <div class="file-actions">
+                            <button onclick="event.preventDefault();deleteFile('{{ current_path.rstrip('/') }}/{{ f['name'] }}')" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:10px;color:var(--red);">Delete</button>
+                        </div>
+                    </a>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% for f in files %}
+                    {% if not f['is_dir'] %}
+                    <div class="file-row" onclick="editFile('{{ current_path.rstrip('/') }}/{{ f['name'] }}')">
+                        <svg width="16" height="16" style="margin-right:6px;color:var(--text-dim);"><use href="#icon-terminal"/></svg>
+                        <span style="font-size:13px;">{{ f['name'] }}</span>
+                        <span class="file-perms">{{ f.get('permissions', '') }}</span>
+                        <span class="file-size">{{ f.get('size', '') }}</span>
+                        <div class="file-actions">
+                            <button onclick="event.stopPropagation();downloadFile('{{ current_path.rstrip('/') }}/{{ f['name'] }}')" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:10px;">Download</button>
+                            <button onclick="event.stopPropagation();deleteFile('{{ current_path.rstrip('/') }}/{{ f['name'] }}')" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:10px;color:var(--red);">Delete</button>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if not files %}
+                    <div style="padding:24px;text-align:center;color:var(--text-dim);font-size:13px;">This folder is empty.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="editor-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:none;align-items:center;justify-content:center;">
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;width:90%;max-width:800px;max-height:90vh;display:flex;flex-direction:column;">
+            <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+                <span id="editor-filename" style="font-size:13px;font-weight:600;"></span>
+                <div style="display:flex;gap:6px;">
+                    <button onclick="saveFile()" class="btn btn-primary btn-sm">Save</button>
+                    <button onclick="closeEditor()" class="btn btn-ghost btn-sm">Cancel</button>
+                </div>
+            </div>
+            <textarea id="editor-content" style="flex:1;min-height:400px;padding:12px;font-family:monospace;font-size:12px;background:var(--bg-secondary);border:none;color:var(--text);resize:none;outline:none;"></textarea>
+        </div>
+    </div>
+
+    <input type="file" id="file-input" style="display:none;" onchange="doUpload(this)">
+
+    {{ overlay() }}
+    <script src="/static/js/main.js"></script>
+    <script>
+    let currentEditPath = '';
+    const vpsId = {{ vps['id'] }};
+    const currentDir = '{{ current_path }}';
+
+    function editFile(path) {
+        currentEditPath = path;
+        document.getElementById('editor-filename').textContent = path;
+        document.getElementById('editor-modal').style.display = 'flex';
+        fetch(`/vps/${vpsId}/files/read?path=${encodeURIComponent(path)}`)
+            .then(r => r.json())
+            .then(d => {
+                document.getElementById('editor-content').value = d.content || '';
+            })
+            .catch(() => {
+                document.getElementById('editor-content').value = 'Error loading file';
+            });
+    }
+
+    function saveFile() {
+        const content = document.getElementById('editor-content').value;
+        fetch(`/vps/${vpsId}/files/write`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({path: currentEditPath, content: content})
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                closeEditor();
+                location.reload();
+            }
+        });
+    }
+
+    function closeEditor() {
+        document.getElementById('editor-modal').style.display = 'none';
+    }
+
+    function uploadFile() {
+        document.getElementById('file-input').click();
+    }
+
+    function doUpload(input) {
+        if (!input.files[0]) return;
+        const fd = new FormData();
+        fd.append('file', input.files[0]);
+        fd.append('path', currentDir);
+        fetch(`/vps/${vpsId}/files/upload`, {method: 'POST', body: fd})
+            .then(() => location.reload());
+    }
+
+    function newFolder() {
+        const name = prompt('Folder name:');
+        if (!name) return;
+        fetch(`/vps/${vpsId}/files/mkdir`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({path: currentDir + '/' + name})
+        })
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+    }
+
+    function newFile() {
+        const name = prompt('File name:');
+        if (!name) return;
+        fetch(`/vps/${vpsId}/files/write`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({path: currentDir + '/' + name, content: ''})
+        })
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+    }
+
+    function deleteFile(path) {
+        if (!confirm('Delete ' + path.split('/').pop() + '?')) return;
+        fetch(`/vps/${vpsId}/files/delete`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({path: path})
+        })
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+    }
+
+    function downloadFile(path) {
+        window.location.href = `/vps/${vpsId}/files/download?path=${encodeURIComponent(path)}`;
+    }
+    </script>
+</body>
+</html>

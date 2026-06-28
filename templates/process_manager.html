@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process Manager — {{ vps['container_name'] }}</title>
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .proc-bar { height:4px;border-radius:2px;background:var(--border);overflow:hidden; }
+        .proc-bar-fill { height:100%;border-radius:2px;transition:width .3s; }
+        .proc-cpu { background:var(--accent); }
+        .proc-mem { background:#a78bfa; }
+        .proc-row { display:grid;grid-template-columns:70px 80px 60px 60px 1fr 50px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);font-size:12px;gap:8px; }
+        .proc-header { font-weight:600;color:var(--text-dim);font-size:11px;text-transform:uppercase; }
+        .proc-cmd { font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text); }
+        @media(max-width:640px){
+            .proc-row { grid-template-columns:50px 50px 1fr 40px; }
+            .proc-header { font-size:10px; }
+            .proc-mem-col, .proc-user-col { display:none; }
+        }
+    </style>
+</head>
+<body>
+    {% include 'icons.html' %}
+    <div class="layout">
+        {% from 'components.html' import sidebar, topbar, overlay with context %}
+        {{ sidebar('myvps', settings, custom_icon) }}
+        <main class="main-content">
+            {{ topbar(vps['container_name'] ~ ' — Processes', 'myvps') }}
+            <div class="content">
+                <div class="page-header fade-in">
+                    <div style="display:flex;gap:6px;">
+                        <button onclick="location.reload()" class="btn btn-ghost btn-sm">Refresh</button>
+                        <a href="/vps/{{ vps['id'] }}" class="btn btn-ghost btn-sm">Back</a>
+                    </div>
+                </div>
+
+                <div class="card fade-in">
+                    <div class="proc-row proc-header">
+                        <div>PID</div>
+                        <div class="proc-user-col">User</div>
+                        <div>CPU%</div>
+                        <div class="proc-mem-col">MEM%</div>
+                        <div>Command</div>
+                        <div></div>
+                    </div>
+
+                    {% if processes %}
+                    {% for p in processes %}
+                    <div class="proc-row">
+                        <div class="mono" style="color:var(--accent);">{{ p['pid'] }}</div>
+                        <div class="proc-user-col" style="color:var(--text-dim);">{{ p['user'] }}</div>
+                        <div>
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <span>{{ p['cpu'] }}%</span>
+                                <div class="proc-bar" style="flex:1;"><div class="proc-bar-fill proc-cpu" style="width:{{ [p['cpu']|float, 100]|min }}%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="proc-mem-col">
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <span>{{ p['mem'] }}%</span>
+                                <div class="proc-bar" style="flex:1;"><div class="proc-bar-fill proc-mem" style="width:{{ [p['mem']|float, 100]|min }}%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="proc-cmd" title="{{ p['command'] }}">{{ p['command'] }}</div>
+                        <div>
+                            <button onclick="killProcess('{{ p['pid'] }}')" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:10px;color:var(--red);">Kill</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div style="padding:24px;text-align:center;color:var(--text-dim);font-size:13px;">No processes found.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+    {{ overlay() }}
+    <script src="/static/js/main.js"></script>
+    <script>
+    const vpsId = {{ vps['id'] }};
+
+    function killProcess(pid) {
+        if (!confirm('Kill process ' + pid + '?')) return;
+        fetch(`/vps/${vpsId}/processes/kill`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({pid: pid})
+        })
+        .then(r => r.json())
+        .then(d => { location.reload(); });
+    }
+    </script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+{% macro sidebar(active_page, settings=None, icon=None) %}
+<aside class="sidebar">
+    <a href="/dashboard" class="sidebar-logo">
+        {% if icon %}
+        <img src="{{ icon }}" alt="Icon" style="width:24px;height:24px;border-radius:6px;object-fit:contain;">
+        {% else %}
+        <svg width="24" height="24"><use href="#icon-bolt"/></svg>
+        {% endif %}
+        {{ settings.site_name if settings else 'Omega Panel' }}
+    </a>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-label">Main</div>
+        <a href="/dashboard" class="sidebar-link {{ 'active' if active_page == 'dashboard' }}">
+            <svg width="18" height="18"><use href="#icon-dashboard"/></svg>
+            Dashboard
+        </a>
+        <a href="/ports" class="sidebar-link {{ 'active' if active_page == 'ports' }}">
+            <svg width="18" height="18"><use href="#icon-key"/></svg>
+            Port Forwarding
+        </a>
+        <a href="/tickets" class="sidebar-link {{ 'active' if active_page == 'tickets' }}">
+            <svg width="18" height="18"><use href="#icon-bell"/></svg>
+            Support Tickets
+        </a>
+        <a href="/schedules" class="sidebar-link {{ 'active' if active_page == 'schedules' }}">
+            <svg width="18" height="18"><use href="#icon-clock"/></svg>
+            Schedules
+        </a>
+        <a href="/notifications" class="sidebar-link {{ 'active' if active_page == 'notifications' }}">
+            <svg width="18" height="18"><use href="#icon-bell"/></svg>
+            Notifications
+        </a>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-label">Management</div>
+        <a href="/profile" class="sidebar-link {{ 'active' if active_page == 'profile' }}">
+            <svg width="18" height="18"><use href="#icon-user"/></svg>
+            Profile
+        </a>
+        <a href="/logs" class="sidebar-link {{ 'active' if active_page == 'logs' }}">
+            <svg width="18" height="18"><use href="#icon-terminal"/></svg>
+            Logs
+        </a>
+    </div>
+
+    {% if session.get('is_admin') %}
+    <div class="sidebar-section">
+        <div class="sidebar-section-label">Administration</div>
+        <a href="/admin" class="sidebar-link {{ 'active' if active_page == 'admin' }}">
+            <svg width="18" height="18"><use href="#icon-settings"/></svg>
+            Admin Dashboard
+        </a>
+        <a href="/admin/users" class="sidebar-link {{ 'active' if active_page == 'users' }}">
+            <svg width="18" height="18"><use href="#icon-users"/></svg>
+            Users
+        </a>
+        <a href="/admin/all-vps" class="sidebar-link {{ 'active' if active_page == 'allvps' }}">
+            <svg width="18" height="18"><use href="#icon-server"/></svg>
+            All VPS
+        </a>
+        <a href="/admin/expiring" class="sidebar-link {{ 'active' if active_page == 'expiring' }}">
+            <svg width="18" height="18"><use href="#icon-clock"/></svg>
+            Expiring VPS
+        </a>
+        <a href="/admin/usage" class="sidebar-link {{ 'active' if active_page == 'usage' }}">
+            <svg width="18" height="18"><use href="#icon-users"/></svg>
+            Usage Report
+        </a>
+        <a href="/nodes" class="sidebar-link {{ 'active' if active_page == 'nodes' }}">
+            <svg width="18" height="18"><use href="#icon-cpu"/></svg>
+            Nodes
+        </a>
+    </div>
+    <div class="sidebar-section">
+        <div class="sidebar-section-label">System</div>
+        <a href="/system-info" class="sidebar-link {{ 'active' if active_page == 'sysinfo' }}">
+            <svg width="18" height="18"><use href="#icon-info"/></svg>
+            System Info
+        </a>
+        <a href="/os-icons" class="sidebar-link {{ 'active' if active_page == 'osicons' }}">
+            <svg width="18" height="18"><use href="#icon-server"/></svg>
+            OS Icons
+        </a>
+        <a href="/settings" class="sidebar-link {{ 'active' if active_page == 'settings' }}">
+            <svg width="18" height="18"><use href="#icon-settings"/></svg>
+            Settings
+        </a>
+        <a href="/api-docs" class="sidebar-link {{ 'active' if active_page == 'apidocs' }}">
+            <svg width="18" height="18"><use href="#icon-terminal"/></svg>
+            API Docs
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="sidebar-footer">
+        <div style="margin-bottom:4px;">{{ settings.footer_text if settings else 'Powered by Omega Panel' }}</div>
+        <div style="font-size:10px;color:var(--text-dim);margin-bottom:6px;">Created by <strong>NafiGamer</strong> &amp; <strong>Aman</strong></div>
+        <a href="/logout" style="color:var(--text-dim);text-decoration:none;font-size:11px;display:flex;align-items:center;gap:4px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign out
+        </a>
+    </div>
+</aside>
+{% endmacro %}
+
+{% macro topbar(title, active_page) %}
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open'); document.querySelector('.sidebar-overlay').classList.toggle('active')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span class="topbar-title">{{ title }}</span>
+    </div>
+    <div class="topbar-right">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+            <svg width="16" height="16"><use href="#icon-sun"/></svg>
+        </button>
+        <a href="/logout" class="theme-toggle" title="Sign out" style="text-decoration:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </a>
+        <button class="topbar-bell">
+            <svg width="18" height="18"><use href="#icon-bell"/></svg>
+            <span class="badge"></span>
+        </button>
+        <a href="/profile" class="topbar-user">
+            <div class="topbar-avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+            <div class="topbar-user-info">
+                <span class="topbar-user-name">{{ session.get('username') }}</span>
+                <span class="topbar-user-role">{% if session.get('is_admin') %}Admin{% else %}User{% endif %}</span>
+            </div>
+        </a>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro overlay() %}
+<div class="sidebar-overlay" onclick="document.querySelector('.sidebar').classList.remove('open'); this.classList.remove('active')"></div>
+{% endmacro %}

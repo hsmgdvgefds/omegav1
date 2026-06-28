@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications — Omega Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <style>
+.page-advanced{background:var(--bg);background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,255,255,.03),transparent);min-height:100vh}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;transition:transform .2s,box-shadow .2s,border-color .2s}
+        .card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+        .card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3);border-color:var(--border-focus)}
+        .card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+        .card-title svg{color:var(--text-muted)}
+        .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+        table{width:100%;border-collapse:collapse}
+        thead{background:var(--bg-input)}
+        th{padding:10px 14px;font-size:12px;font-weight:600;color:var(--text-muted);text-align:left;border-bottom:1px solid var(--border)}
+        td{padding:10px 14px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border)}
+        tr:last-child td{border-bottom:none}
+        tr:hover td{background:rgba(255,255,255,.02)}
+        .mono{font-family:monospace}
+        .status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500}
+        .status-running{background:rgba(52,211,153,.12);color:var(--green)}
+        .status-stopped{background:rgba(248,113,113,.12);color:var(--red)}
+        .status-creating{background:rgba(251,191,36,.12);color:var(--yellow)}
+        .empty-state{text-align:center;padding:40px 20px;color:var(--text-dim)}
+        .empty-icon{width:64px;height:64px;border-radius:12px;background:var(--bg-input);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:var(--text-muted)}
+        .empty-state h3{font-size:15px;color:var(--text);margin-bottom:4px}
+        .empty-state p{font-size:13px}
+        .page-header h1{font-size:22px;font-weight:700;color:var(--text)}
+        .page-header-sub{font-size:13px;color:var(--text-dim);margin-top:4px}
+        .breadcrumbs{font-size:12px;color:var(--text-dim);margin-bottom:16px}
+        .breadcrumbs a{color:var(--text-muted);text-decoration:none;transition:color .15s}
+        .breadcrumbs a:hover{color:var(--text)}
+        .breadcrumbs .sep{margin:0 6px}
+        .breadcrumbs .current{color:var(--text)}
+        .text-dim{color:var(--text-dim)}
+        .fade-in{animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        .ip-col,.time-col{display:table-cell}
+        .log-detail{display:none}
+        @media(max-width:768px){
+            .card{padding:10px}
+            .card-title{font-size:12px;margin-bottom:6px}
+            .page-header h1{font-size:15px}
+            .page-header-sub{font-size:10px}
+            .breadcrumbs{font-size:10px;margin-bottom:8px}
+            table{font-size:11px}
+            th{padding:5px 6px;font-size:9px}
+            td{padding:5px 6px}
+            .status{padding:2px 6px;font-size:9px}
+            .ip-col,.time-col{display:none}
+            .log-detail{display:block;font-size:9px;color:var(--text-dim);margin-top:1px}
+        }
+    </style>
+</head>
+<body class="page-advanced">
+    {% include 'icons.html' %}
+    {% from 'components.html' import sidebar, topbar, overlay %}
+
+    <div class="app-layout">
+        {{ sidebar('notifications', settings, custom_icon) }}
+
+        <div class="main-content">
+            {{ topbar('Notifications', 'notifications') }}
+
+            <div class="page" style="padding:24px;">
+                <div class="breadcrumbs">
+                    <a href="/dashboard">Dashboard</a>
+                    <span class="sep">></span>
+                    <span class="current">Notifications</span>
+                </div>
+
+                <div class="page-header fade-in">
+                    <div>
+                        <h1>Notifications</h1>
+                        <p class="page-header-sub">Your recent activity and alerts.</p>
+                    </div>
+                </div>
+
+                <div class="card fade-in">
+                    {% if logs %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Action</th>
+                                    <th>Resource</th>
+                                    <th class="log-detail">Details</th>
+                                    <th class="ip-col">IP</th>
+                                    <th class="time-col">Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                <tr>
+                                    <td>
+                                        <span class="status status-{{ 'running' if log['action'] in ['login', 'register', 'start_vps', 'create_vps'] else 'stopped' if log['action'] in ['logout', 'delete_vps'] else 'creating' }}">
+                                            {{ log['action']|replace('_', ' ')|title }}
+                                        </span>
+                                        <span class="log-detail">{{ log['details'] or '' }}</span>
+                                    </td>
+                                    <td class="text-dim">{{ log['resource'] or '—' }}</td>
+                                    <td class="log-detail text-dim" style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">{{ log['details'] or '—' }}</td>
+                                    <td class="ip-col mono" style="font-size:12px;">{{ log['ip_address'] or '—' }}</td>
+                                    <td class="time-col text-dim">{{ log['created_at'][:16] }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <svg width="28" height="28"><use href="#icon-bell"/></svg>
+                        </div>
+                        <h3>No Notifications</h3>
+                        <p>You're all caught up!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ overlay() }}
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omega Panel</title>
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    {% include 'icons.html' %}
+    <div class="layout">
+        {% from 'components.html' import sidebar, topbar, overlay with context %}
+        {{ sidebar('tickets', settings, custom_icon) }}
+        <main class="main-content">
+            {{ topbar('Support Tickets', 'tickets') }}
+            <div class="content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% if not session.get('is_admin') %}
+                <div class="card fade-in" style="margin-bottom:16px;">
+                    <div class="card-title">New Ticket</div>
+                    <form method="POST" action="/tickets/create">
+                        <div style="margin-bottom:10px;">
+                            <input type="text" name="subject" class="form-control" placeholder="Subject" required style="width:100%;padding:8px 12px;font-size:13px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                        </div>
+                        <div style="margin-bottom:10px;">
+                            <textarea name="message" class="form-control" placeholder="Describe your issue..." required rows="3" style="width:100%;padding:8px 12px;font-size:13px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text);resize:vertical;"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Ticket</button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <div class="card fade-in">
+                    <div class="card-title">
+                        {% if session.get('is_admin') %}All Tickets{% else %}My Tickets{% endif %}
+                    </div>
+                    {% if tickets %}
+                    <div style="overflow-x:auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Subject</th>
+                                    <th>User</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in tickets %}
+                                <tr>
+                                    <td>#{{ t['id'] }}</td>
+                                    <td>{{ t['subject'] }}</td>
+                                    <td>{{ t['username'] }}</td>
+                                    <td>
+                                        <span class="status status-{{ 'running' if t['status'] == 'open' else 'stopped' }}">
+                                            <span class="status-dot"></span>
+                                            {{ t['status']|capitalize }}
+                                        </span>
+                                    </td>
+                                    <td style="font-size:12px;color:var(--text-dim);">{{ t['created_at'][:16] }}</td>
+                                    <td>
+                                        <a href="/tickets/{{ t['id'] }}" class="btn btn-ghost btn-sm">View</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p style="color:var(--text-dim);font-size:13px;">No tickets yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+    {{ overlay() }}
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

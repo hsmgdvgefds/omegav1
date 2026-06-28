@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All VPS — Omega Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <style>
+.page-advanced{background:var(--bg);background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,255,255,.03),transparent);min-height:100vh}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;transition:transform .2s,box-shadow .2s,border-color .2s}
+        .card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+        .card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3);border-color:var(--border-focus)}
+        .stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;transition:transform .2s,box-shadow .2s}
+        .stat-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+        .stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+        .stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .stat-icon.blue{background:rgba(96,165,250,.12);color:#60a5fa}
+        .stat-icon.green{background:rgba(52,211,153,.12);color:#34d399}
+        .stat-icon.red{background:rgba(248,113,113,.12);color:#f87171}
+        .stat-info{display:flex;flex-direction:column}
+        .stat-label{font-size:12px;color:var(--text-dim)}
+        .stat-value{font-size:20px;font-weight:700;color:var(--text)}
+        .card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+        .card-title svg{color:var(--text-muted)}
+        .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+        table{width:100%;border-collapse:collapse}
+        thead{background:var(--bg-input)}
+        th{padding:10px 14px;font-size:12px;font-weight:600;color:var(--text-muted);text-align:left;border-bottom:1px solid var(--border)}
+        td{padding:10px 14px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border)}
+        tr:last-child td{border-bottom:none}
+        tr:hover td{background:rgba(255,255,255,.02)}
+        .mono{font-family:monospace}
+        .status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500}
+        .status-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+        .status-running{background:rgba(52,211,153,.12);color:var(--green)}
+        .status-stopped{background:rgba(248,113,113,.12);color:var(--red)}
+        .status-creating{background:rgba(251,191,36,.12);color:var(--yellow)}
+        .empty-state{text-align:center;padding:40px 20px;color:var(--text-dim)}
+        .empty-icon{width:64px;height:64px;border-radius:12px;background:var(--bg-input);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:var(--text-muted)}
+        .empty-state h3{font-size:15px;color:var(--text);margin-bottom:4px}
+        .empty-state p{font-size:13px}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;text-decoration:none}
+        .btn-ghost{background:rgba(255,255,255,.04);color:var(--text-muted);border:1px solid var(--border)}
+        .btn-ghost:hover{background:rgba(255,255,255,.08);color:var(--text)}
+        .btn-yellow{background:rgba(251,191,36,.15);color:var(--yellow);border:1px solid rgba(251,191,36,.2)}
+        .btn-yellow:hover{background:rgba(251,191,36,.25)}
+        .btn-green{background:rgba(52,211,153,.15);color:var(--green);border:1px solid rgba(52,211,153,.2)}
+        .btn-green:hover{background:rgba(52,211,153,.25)}
+        .btn-red{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+        .btn-red:hover{background:rgba(248,113,113,.25)}
+        .btn-sm{padding:6px 10px;font-size:12px}
+        .page-header h1{font-size:22px;font-weight:700;color:var(--text)}
+        .page-header-sub{font-size:13px;color:var(--text-dim);margin-top:4px}
+        .breadcrumbs{font-size:12px;color:var(--text-dim);margin-bottom:16px}
+        .breadcrumbs a{color:var(--text-muted);text-decoration:none;transition:color .15s}
+        .breadcrumbs a:hover{color:var(--text)}
+        .breadcrumbs .sep{margin:0 6px}
+        .breadcrumbs .current{color:var(--text)}
+        .text-dim{color:var(--text-dim)}
+        .fade-in{animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        @media (max-width: 768px) {
+            .stat-cards { grid-template-columns: repeat(2, 1fr); gap: 4px; }
+            .page-header { flex-direction: column; gap: 8px; }
+            .stat-card { padding: 6px; gap: 5px; }
+            .stat-icon { width: 24px; height: 24px; border-radius: 5px; }
+            .stat-icon svg { width: 12px; height: 12px; }
+            .stat-value { font-size: 13px; }
+            .stat-label { font-size: 8px; }
+            .card { padding: 10px; }
+            .card-title { font-size: 11px; margin-bottom: 6px; }
+            table { font-size: 10px; }
+            th { padding: 5px 6px; font-size: 9px; }
+            td { padding: 5px 6px; }
+            .page-header h1 { font-size: 14px; }
+            .page-header-sub { font-size: 10px; }
+            .status { padding: 1px 5px; font-size: 9px; }
+            .breadcrumbs { font-size: 10px; margin-bottom: 8px; }
+        }
+        @media (max-width: 480px) {
+            .stat-cards { grid-template-columns: 1fr; gap: 3px; }
+            .stat-card { padding: 5px; gap: 4px; }
+            .stat-icon { width: 20px; height: 20px; border-radius: 4px; }
+            .stat-icon svg { width: 10px; height: 10px; }
+            .stat-value { font-size: 12px; }
+            .card { padding: 8px; }
+            table { font-size: 9px; }
+            th { padding: 4px 5px; }
+            td { padding: 4px 5px; }
+            .page-header h1 { font-size: 13px; }
+            .btn-sm { padding: 3px 5px; font-size: 9px; }
+        }
+    </style>
+</head>
+<body class="page-advanced">
+    {% include 'icons.html' %}
+    {% from 'components.html' import sidebar, topbar, overlay %}
+
+    <div class="app-layout">
+        {{ sidebar('allvps', settings, custom_icon) }}
+
+        <div class="main-content">
+            {{ topbar('All VPS', 'allvps') }}
+
+            <div class="page" style="padding:24px;">
+                <div class="breadcrumbs">
+                    <a href="/dashboard">Dashboard</a>
+                    <span class="sep">></span>
+                    <a href="/admin">Admin</a>
+                    <span class="sep">></span>
+                    <span class="current">All VPS</span>
+                </div>
+
+                <div class="page-header fade-in">
+                    <div>
+                        <h1>All VPS Instances</h1>
+                        <p class="page-header-sub">Manage all virtual private servers across all users.</p>
+                    </div>
+                </div>
+
+                <div class="stat-cards fade-in">
+                    <div class="stat-card">
+                        <div class="stat-icon blue">
+                            <svg width="20" height="20"><use href="#icon-server"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Total VPS</div>
+                            <div class="stat-value">{{ vps_list|length }}</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green">
+                            <svg width="20" height="20"><use href="#icon-play"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Running</div>
+                            <div class="stat-value">{{ vps_list|selectattr('status', 'equalto', 'running')|list|length }}</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red">
+                            <svg width="20" height="20"><use href="#icon-stop"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Stopped</div>
+                            <div class="stat-value">{{ vps_list|selectattr('status', 'equalto', 'stopped')|list|length }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card fade-in">
+                    <div class="card-title">
+                        <svg width="18" height="18"><use href="#icon-server"/></svg>
+                        All Instances
+                    </div>
+                    {% if vps_list %}
+                    <div class="table-wrap" style="margin-top:12px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Name</th>
+                                    <th>OS</th>
+                                    <th>Specs</th>
+                                    <th>Status</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vps in vps_list %}
+                                <tr>
+                                    <td>{{ vps['username'] }}</td>
+                                    <td class="mono" style="font-size:12px;">{{ vps['container_name'] }}</td>
+                                    <td>{{ vps['os_type'] }}</td>
+                                    <td style="font-size:12px;">{{ vps['ram'] }} / {{ vps['cpu'] }}</td>
+                                    <td>
+                                        <span class="status status-{{ vps['status'] }}">
+                                            <span class="status-dot"></span>
+                                            {{ vps['status'] }}
+                                        </span>
+                                    </td>
+                                    <td style="text-align:right;">
+                                        <div style="display:flex;gap:4px;justify-content:flex-end;">
+                                            <a href="/admin/vps/{{ vps['id'] }}" class="btn btn-ghost btn-sm" title="Details">
+                                                <svg width="12" height="12"><use href="#icon-info"/></svg>
+                                            </a>
+                                            {% if vps['status'] == 'running' %}
+                                            <form method="POST" action="/admin/stop-vps/{{ vps['id'] }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-yellow btn-sm" title="Stop">
+                                                    <svg width="12" height="12"><use href="#icon-stop"/></svg>
+                                                </button>
+                                            </form>
+                                            {% elif vps['status'] == 'stopped' or vps['status'] == 'created' %}
+                                            <form method="POST" action="/admin/start-vps/{{ vps['id'] }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-green btn-sm" title="Start">
+                                                    <svg width="12" height="12"><use href="#icon-play"/></svg>
+                                                </button>
+                                            </form>
+                                            {% endif %}
+                                            <form method="POST" action="/admin/delete-vps/{{ vps['id'] }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-red btn-sm" onclick="return confirm('Delete this VPS?')" title="Delete">
+                                                    <svg width="12" height="12"><use href="#icon-trash"/></svg>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <svg width="28" height="28"><use href="#icon-server"/></svg>
+                        </div>
+                        <h3>No instances yet</h3>
+                        <p>Create a VPS for a user to get started.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ overlay() }}
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

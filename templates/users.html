@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users — Omega Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <style>
+.page-advanced{background:var(--bg);background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,255,255,.03),transparent);min-height:100vh}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;transition:transform .2s,box-shadow .2s,border-color .2s}
+        .card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+        .card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3);border-color:var(--border-focus)}
+        .stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;transition:transform .2s,box-shadow .2s}
+        .stat-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+        .stat-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+        .stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .stat-icon.blue{background:rgba(96,165,250,.12);color:#60a5fa}
+        .stat-icon.green{background:rgba(52,211,153,.12);color:#34d399}
+        .stat-info{display:flex;flex-direction:column}
+        .stat-label{font-size:12px;color:var(--text-dim)}
+        .stat-value{font-size:20px;font-weight:700;color:var(--text)}
+        .card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+        .card-title svg{color:var(--text-muted)}
+        .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+        table{width:100%;border-collapse:collapse}
+        thead{background:var(--bg-input)}
+        th{padding:10px 14px;font-size:12px;font-weight:600;color:var(--text-muted);text-align:left;border-bottom:1px solid var(--border)}
+        td{padding:10px 14px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border)}
+        tr:last-child td{border-bottom:none}
+        tr:hover td{background:rgba(255,255,255,.02)}
+        .status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500}
+        .status-running{background:rgba(52,211,153,.12);color:var(--green)}
+        .status-stopped{background:rgba(248,113,113,.12);color:var(--red)}
+        .status-banned{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px;border:none;border-radius:8px;font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;text-decoration:none}
+        .btn-sm{padding:4px 8px;font-size:10px}
+        .btn-ghost{background:rgba(255,255,255,.04);color:var(--text-muted);border:1px solid var(--border)}
+        .btn-ghost:hover{background:rgba(255,255,255,.08);color:var(--text)}
+        .btn-green{background:rgba(52,211,153,.15);color:var(--green);border:1px solid rgba(52,211,153,.2)}
+        .btn-green:hover{background:rgba(52,211,153,.25)}
+        .btn-yellow{background:rgba(251,191,36,.15);color:var(--yellow);border:1px solid rgba(251,191,36,.2)}
+        .btn-yellow:hover{background:rgba(251,191,36,.25)}
+        .btn-red{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+        .btn-red:hover{background:rgba(248,113,113,.25)}
+        .page-header h1{font-size:22px;font-weight:700;color:var(--text)}
+        .page-header-sub{font-size:13px;color:var(--text-dim);margin-top:4px}
+        .breadcrumbs{font-size:12px;color:var(--text-dim);margin-bottom:16px}
+        .breadcrumbs a{color:var(--text-muted);text-decoration:none;transition:color .15s}
+        .breadcrumbs a:hover{color:var(--text)}
+        .breadcrumbs .sep{margin:0 6px}
+        .breadcrumbs .current{color:var(--text)}
+        .text-dim{color:var(--text-dim)}
+        .fade-in{animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        .user-name { font-weight: 500; }
+        .user-email { color: var(--text-dim); }
+        .user-meta { display: none; }
+        @media (max-width: 768px) {
+            .stat-cards { grid-template-columns: 1fr 1fr; gap: 6px; }
+            .page-header { flex-direction: column; gap: 6px; }
+            .stat-card { padding: 8px; gap: 6px; }
+            .stat-icon { width: 28px; height: 28px; border-radius: 6px; }
+            .stat-icon svg { width: 14px; height: 14px; }
+            .stat-value { font-size: 15px; }
+            .stat-label { font-size: 9px; }
+            .card { padding: 8px; }
+            .card-title { font-size: 12px; margin-bottom: 4px; }
+            .page-header h1 { font-size: 15px; }
+            .page-header-sub { font-size: 10px; }
+            .status { padding: 2px 6px; font-size: 9px; }
+            .breadcrumbs { font-size: 10px; margin-bottom: 8px; }
+            table { font-size: 11px; }
+            th { padding: 6px 6px; font-size: 10px; }
+            td { padding: 6px 6px; }
+            th.email-col, td.email-col { display: none; }
+            th.joined-col, td.joined-col { display: none; }
+            .user-name { display: block; font-size: 11px; }
+            .user-email { display: block; font-size: 9px; }
+            .user-meta { display: block; font-size: 9px; color: var(--text-dim); margin-top: 1px; }
+            .action-btns { flex-direction: column; gap: 2px !important; }
+            .action-btns .btn { padding: 3px 6px; font-size: 9px; }
+        }
+    </style>
+</head>
+<body class="page-advanced">
+    {% include 'icons.html' %}
+    {% from 'components.html' import sidebar, topbar, overlay %}
+
+    <div class="app-layout">
+        {{ sidebar('users', settings, custom_icon) }}
+
+        <div class="main-content">
+            {{ topbar('Users', 'users') }}
+
+            <div class="page" style="padding:24px;">
+                <div class="breadcrumbs">
+                    <a href="/dashboard">Dashboard</a>
+                    <span class="sep">></span>
+                    <a href="/admin">Admin</a>
+                    <span class="sep">></span>
+                    <span class="current">Users</span>
+                </div>
+
+                <div class="page-header fade-in">
+                    <div>
+                        <h1>User Management</h1>
+                        <p class="page-header-sub">All registered users on the platform.</p>
+                    </div>
+                </div>
+
+                <div class="stat-cards fade-in">
+                    <div class="stat-card">
+                        <div class="stat-icon blue">
+                            <svg width="20" height="20"><use href="#icon-users"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Total Users</div>
+                            <div class="stat-value">{{ users|length }}</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green">
+                            <svg width="20" height="20"><use href="#icon-user"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Admins</div>
+                            <div class="stat-value">{{ users|selectattr('is_admin', 'equalto', 1)|list|length }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card fade-in">
+                    <div class="card-title">
+                        <svg width="18" height="18"><use href="#icon-users"/></svg>
+                        All Users
+                    </div>
+                    <div class="table-wrap" style="margin-top:12px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th class="email-col">Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th class="joined-col">Joined</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td>
+                                        <span class="user-name">{{ user['username'] }}</span>
+                                        <span class="user-email">{{ user['email'] }}</span>
+                                        <span class="user-meta">{{ user['created_at'][:10] }}</span>
+                                    </td>
+                                    <td class="email-col text-dim">{{ user['email'] }}</td>
+                                    <td>
+                                        {% if user['role'] == 'owner' %}
+                                        <span class="status" style="background:rgba(251,191,36,.12);color:var(--yellow);">Owner</span>
+                                        {% elif user['is_admin'] %}
+                                        <span class="status status-running">Admin</span>
+                                        {% else %}
+                                        <span class="status status-stopped">User</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user['is_banned'] %}
+                                        <span class="status status-banned">Banned</span>
+                                        {% else %}
+                                        <span style="font-size:10px;color:var(--text-dim);">Active</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="joined-col text-dim">{{ user['created_at'][:10] }}</td>
+                                    <td style="text-align:right;">
+                                        <div class="action-btns" style="display:flex;gap:4px;justify-content:flex-end;">
+                                            {% if not user['is_admin'] %}
+                                            <form method="POST" action="/admin/promote/{{ user['id'] }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-green btn-sm" title="Make Admin">
+                                                    <svg width="10" height="10"><use href="#icon-users"/></svg>
+                                                    Admin
+                                                </button>
+                                            </form>
+                                            {% else %}
+                                            {% if user['id'] != session['user_id'] and user['role'] != 'owner' %}
+                                            <form method="POST" action="/admin/demote/{{ user['id'] }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-yellow btn-sm" onclick="return confirm('Demote this user?')" title="Remove Admin">
+                                                    Demote
+                                                </button>
+                                            </form>
+                                            {% endif %}
+                                            {% endif %}
+
+                                            {% if not user['is_admin'] %}
+                                            {% if user['is_banned'] %}
+                                            <form method="POST" action="/admin/unban/{{ user['id'] }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-ghost btn-sm" title="Unban">
+                                                    Unban
+                                                </button>
+                                            </form>
+                                            {% else %}
+                                            <form method="POST" action="/admin/ban/{{ user['id'] }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-red btn-sm" onclick="return confirm('Ban this user?')" title="Ban User">
+                                                    <svg width="10" height="10"><use href="#icon-ban"/></svg>
+                                                    Ban
+                                                </button>
+                                            </form>
+                                            {% endif %}
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ overlay() }}
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omega Panel</title>
+    <link rel="icon" href="{{ custom_icon if custom_icon else '/static/img/default-favicon.svg' }}">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    {% include 'icons.html' %}
+    <div class="layout">
+        {% from 'components.html' import sidebar, topbar, overlay with context %}
+        {{ sidebar('schedules', settings, custom_icon) }}
+        <main class="main-content">
+            {{ topbar('VPS Schedules', 'schedules') }}
+            <div class="content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <div class="card fade-in" style="margin-bottom:16px;">
+                    <div class="card-title">Create Schedule</div>
+                    <form method="POST" action="/schedules/create">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">VPS</label>
+                                <select name="vps_id" class="form-control" required style="width:100%;padding:8px;font-size:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                                    {% for v in user_vps %}
+                                    <option value="{{ v['id'] }}">{{ v['container_name'] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">Action</label>
+                                <select name="action" class="form-control" required style="width:100%;padding:8px;font-size:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                                    <option value="start">Start</option>
+                                    <option value="stop">Stop</option>
+                                    <option value="restart">Restart</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">Time (HH:MM)</label>
+                                <input type="time" name="time" class="form-control" required style="width:100%;padding:8px;font-size:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">Days</label>
+                                <select name="days" class="form-control" style="width:100%;padding:8px;font-size:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                                    <option value="everyday">Every Day</option>
+                                    <option value="monday,tuesday,wednesday,thursday,friday">Weekdays</option>
+                                    <option value="saturday,sunday">Weekends</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Create Schedule</button>
+                    </form>
+                </div>
+
+                <div class="card fade-in">
+                    <div class="card-title">Active Schedules</div>
+                    {% if schedules %}
+                    <div style="overflow-x:auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>VPS</th>
+                                    <th>Action</th>
+                                    <th>Time</th>
+                                    <th>Days</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in schedules %}
+                                <tr>
+                                    <td>{{ s['container_name'] }}</td>
+                                    <td><span style="text-transform:capitalize;">{{ s['action'] }}</span></td>
+                                    <td class="mono">{{ s['time'] }}</td>
+                                    <td style="font-size:12px;">{{ s['days'] }}</td>
+                                    <td>
+                                        <span class="status status-{{ 'running' if s['enabled'] else 'stopped' }}">
+                                            <span class="status-dot"></span>
+                                            {{ 'Enabled' if s['enabled'] else 'Disabled' }}
+                                        </span>
+                                    </td>
+                                    <td style="display:flex;gap:4px;">
+                                        <form method="POST" action="/schedules/{{ s['id'] }}/toggle">
+                                            <button type="submit" class="btn btn-ghost btn-sm" style="font-size:11px;">{{ 'Disable' if s['enabled'] else 'Enable' }}</button>
+                                        </form>
+                                        <form method="POST" action="/schedules/{{ s['id'] }}/delete">
+                                            <button type="submit" class="btn btn-ghost btn-sm" style="font-size:11px;color:var(--red);" onclick="return confirm('Delete this schedule?')">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p style="color:var(--text-dim);font-size:13px;">No schedules yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+    {{ overlay() }}
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
